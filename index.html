@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UnderRadar VE — Plataforma Pre-YouTube</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            obsidian: '#09090d',
+            surface: '#12111a',
+            surface2: '#1b1829',
+            grape: '#7c3aed',
+            grapeBright: '#a855f7',
+            limePulse: '#a3e635',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #09090d;
+      color: #f4f4f6;
+      overflow-x: hidden;
+    }
+    .glass-bar {
+      background: rgba(15, 13, 24, 0.92);
+      backdrop-filter: blur(14px);
+    }
+    .lime-glow {
+      box-shadow: 0 0 18px rgba(163, 230, 53, 0.22);
+    }
+    .purple-glow {
+      box-shadow: 0 0 22px rgba(168, 85, 247, 0.26);
+    }
+    .no-select-media {
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    @keyframes pulseBar {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar {
+      animation: pulseBar 0.75s ease-in-out infinite;
+      transform-origin: bottom;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 0.15s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+    .eq-bar:nth-child(4) { animation-delay: 0.45s; }
+  </style>
+</head>
+<body class="min-h-screen pb-36 selection:bg-limePulse selection:text-obsidian">
+  <!-- Contenedor principal -->
+  <div id="app" class="max-w-7xl mx-auto px-4 sm:px-6 py-5">
+    <!-- Header -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-white/10">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-grape to-surface2 border border-limePulse/60 flex items-center justify-center lime-glow">
+          <svg class="w-6 h-6 text-limePulse" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l7.1-1.01L12 2z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">UnderRadar <span class="text-limePulse">VE</span></h1>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-grape/25 text-purple-200 border border-grape/40">PROTOTIPO LISTO</span>
+          </div>
+          <p class="text-xs text-zinc-400">Testeo pre-YouTube para escena under venezolana • Streaming protegido (sin descarga)</p>
+        </div>
+      </div>
+
+      <!-- Controles de Rol y Cuenta -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="inline-flex rounded-xl bg-surface p-1 border border-white/10">
+          <button id="btnRoleFan" onclick="switchRole('fan')" class="px-3.5 py-2 rounded-lg text-xs font-bold transition">
+            Modo Fan
+          </button>
+          <button id="btnRoleArtist" onclick="switchRole('artist')" class="px-3.5 py-2 rounded-lg text-xs font-bold transition">
+            Modo Artista
+          </button>
+        </div>
+
+        <button onclick="resetDemoState()" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-surface2 hover:bg-white/10 border border-white/10 text-zinc-300 transition">
+          Reiniciar demo
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast / Notificación -->
+    <div id="toast" class="fixed top-5 right-5 z-50 hidden max-w-sm rounded-2xl bg-surface2 border border-limePulse/70 px-4 py-3 text-sm text-white shadow-2xl"></div>
+
+    <!-- Barra de Navegación Principal -->
+    <nav class="flex flex-wrap items-center justify-between gap-3 my-5">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="tabExplore" onclick="setTab('explore')" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold transition">
+          Explorar
+        </button>
+        <button id="tabFollowing" onclick="setTab('following')" class="tab-btn relative px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2">
+          <span>Siguiendo</span>
+          <span id="followingDot" class="w-2.5 h-2.5 rounded-full bg-limePulse lime-glow"></span>
+        </button>
+        <button id="tabPlaylists" onclick="setTab('playlists')" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold transition">
+          Mis Playlists (Privadas)
+        </button>
+        <button id="tabStudio" onclick="setTab('studio')" class="tab-btn hidden px-4 py-2.5 rounded-xl text-sm font-bold transition">
+          Subir / Estudio Artista
+        </button>
+        <button id="btnUpgradeToArtist" onclick="openUpgradeModal()" class="hidden px-4 py-2.5 rounded-xl text-xs font-extrabold bg-limePulse/15 text-limePulse border border-limePulse/50 hover:bg-limePulse hover:text-obsidian transition">
+          ★ Cambiar a Modo Artista
+        </button>
+      </div>
+
+      <!-- Leyenda de Estrellas -->
+      <div class="flex items-center gap-3 text-xs text-zinc-400 bg-surface px-3.5 py-2 rounded-xl border border-white/10">
+        <span class="flex items-center gap-1.5 text-limePulse font-semibold">★ 500+ oyentes</span>
+        <span class="text-zinc-600">|</span>
+        <span class="flex items-center gap-1.5 text-purple-300 font-semibold">★ 2,500+ oyentes</span>
+      </div>
+    </nav>
+
+    <!-- Grid Principal -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Columna Izquierda: Feed / Estudio / Playlists / Perfil -->
+      <main class="lg:col-span-8 space-y-5">
+        <!-- Filtros (solo en Explorar) -->
+        <section id="exploreFilters" class="bg-surface rounded-2xl p-4 border border-white/10 flex flex-col sm:flex-row gap-3">
+          <div class="flex-1">
+            <label class="block text-[11px] uppercase tracking-wider text-zinc-400 mb-1">Estado / Escena VE</label>
+            <select id="cityFilter" onchange="render()" class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-limePulse">
+              <option value="ALL">Todos los estados de Venezuela</option>
+            </select>
+          </div>
+          <div class="flex-1">
+            <label class="block text-[11px] uppercase tracking-wider text-zinc-400 mb-1">Género</label>
+            <select id="genreFilter" onchange="render()" class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-limePulse">
+              <option value="ALL">Todos los géneros</option>
+            </select>
+          </div>
+          <div class="flex-1">
+            <label class="block text-[11px] uppercase tracking-wider text-zinc-400 mb-1">Buscar</label>
+            <input id="searchInput" oninput="render()" type="text" placeholder="Artistas, fans, canciones o lore..." class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-limePulse" />
+          </div>
+        </section>
+
+        <!-- Vista de Contenido -->
+        <div id="viewContainer" class="space-y-4"></div>
+      </main>
+
+      <!-- Columna Derecha: Panel de Detalle / Votación / Comentarios -->
+      <aside class="lg:col-span-4 space-y-4">
+        <div id="inspectorPanel" class="bg-surface rounded-2xl p-5 border border-white/10 sticky top-5 space-y-4">
+          <!-- Renderizado por JS -->
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Modal: Agregar a Playlist Privada -->
+  <div id="playlistModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-white/15 rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg">Agregar a playlist privada</h3>
+        <button onclick="closePlaylistModal()" class="text-zinc-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <p id="playlistModalTrack" class="text-xs text-limePulse font-medium"></p>
+      <div id="playlistModalList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      <div class="pt-3 border-t border-white/10 flex gap-2">
+        <input id="newPlaylistQuickName" type="text" placeholder="Nueva playlist privada..." class="flex-1 bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-limePulse" />
+        <button onclick="createPlaylistFromModal()" class="px-4 py-2 rounded-xl bg-limePulse text-obsidian font-bold text-sm hover:brightness-110 transition">Crear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Solicitud a Modo Artista (Filtro anti-spam + Edad + Fotos de perfil y portada) -->
+  <div id="upgradeArtistModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <form id="artistApplicationForm" onsubmit="submitArtistApplication(event)" class="bg-surface border border-limePulse/40 rounded-2xl max-w-lg w-full p-5 space-y-4 my-auto shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h3 class="font-extrabold text-lg text-limePulse">Solicitud a Modo Artista</h3>
+          <p class="text-[11px] text-zinc-400">Filtro rápido anti-spam para proteger el radar musical</p>
+        </div>
+        <button type="button" onclick="closeUpgradeModal()" class="text-zinc-400 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1">Nombre artístico / proyecto *</label>
+          <input id="appArtistName" type="text" required placeholder="Ej. Sol Nocturna" class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-limePulse" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1">Edad *</label>
+          <input id="appArtistAge" type="number" min="13" max="99" required placeholder="Ej. 20" class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-limePulse" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1">Tu rol principal *</label>
+          <select id="appArtistRole" class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-limePulse">
+            <option value="Cantante / Vocalista">Cantante / Vocalista</option>
+            <option value="Productor / Beatmaker">Productor / Beatmaker</option>
+            <option value="Compositor">Compositor</option>
+            <option value="Banda / Dúo">Banda / Dúo</option>
+            <option value="DJ">DJ</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1">Estado de Venezuela *</label>
+          <select id="appArtistCity" class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-limePulse"></select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-zinc-300 mb-1">Género principal *</label>
+          <select id="appArtistGenre" class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-limePulse"></select>
+        </div>
+        <div class="bg-obsidian/70 p-2.5 rounded-xl border border-white/10">
+          <label class="block text-[11px] font-semibold text-limePulse mb-1">Foto de perfil (círculo)</label>
+          <input id="appAvatarFile" type="file" accept="image/*" class="text-[11px] text-zinc-300 w-full" />
+        </div>
+        <div class="bg-obsidian/70 p-2.5 rounded-xl border border-white/10">
+          <label class="block text-[11px] font-semibold text-purple-200 mb-1">Foto de portada (banner)</label>
+          <input id="appBannerFile" type="file" accept="image/*" class="text-[11px] text-zinc-300 w-full" />
+        </div>
+      </div>
+
+      <div class="space-y-3 bg-obsidian/70 p-3.5 rounded-xl border border-white/10">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-200 mb-1.5">¿Tienes al menos una canción original o demo propio listo (o en proceso)? *</label>
+          <div class="flex gap-4 text-xs">
+            <label class="flex items-center gap-2 cursor-pointer text-zinc-300">
+              <input type="radio" name="hasDemo" value="yes" checked class="accent-[#a3e635]" />
+              <span>Sí, tengo material propio</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer text-zinc-300">
+              <input type="radio" name="hasDemo" value="no" class="accent-[#a855f7]" />
+              <span>Aún no</span>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1">Red o enlace donde escucharte (opcional)</label>
+          <input id="appArtistSocial" type="text" placeholder="Instagram, TikTok, SoundCloud o YouTube..." class="w-full bg-surface border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-limePulse" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1">¿De qué trata tu primer lanzamiento o qué buscas testear aquí? *</label>
+          <textarea id="appArtistPitch" rows="2" required minlength="12" placeholder="Cuéntanos en 1 o 2 líneas..." class="w-full bg-surface border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-limePulse"></textarea>
+        </div>
+      </div>
+
+      <div class="space-y-2 text-[11px] text-zinc-300">
+        <label class="flex items-start gap-2.5 cursor-pointer">
+          <input id="appAcceptRules" type="checkbox" required class="mt-0.5 accent-[#a3e635]" />
+          <span>Entiendo que <strong class="text-white">NO se permiten fotos ni textos sueltos</strong>; solo canciones con portada o videos cortos.</span>
+        </label>
+        <label class="flex items-start gap-2.5 cursor-pointer">
+          <input id="appAcceptOriginal" type="checkbox" required class="mt-0.5 accent-[#a3e635]" />
+          <span>Declaro que los demos son míos (o tengo permiso) y acepto feedback honesto en la votación pre-YouTube.</span>
+        </label>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+        <button type="button" onclick="closeUpgradeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-surface2 text-zinc-300 hover:bg-white/10 transition">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-limePulse text-obsidian hover:brightness-110 transition">Enviar solicitud y activar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Reproductor Persistente Inferior (Streaming Protegido) -->
+  <footer id="playerBar" oncontextmenu="return false;" class="fixed bottom-0 inset-x-0 z-40 glass-bar border-t border-grape/40 no-select-media">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3 w-full sm:w-auto min-w-0">
+        <div id="playerCover" class="w-12 h-12 rounded-full bg-surface2 border-2 border-limePulse/70 flex items-center justify-center text-lg font-extrabold shrink-0 cursor-pointer overflow-hidden">♪</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <p id="playerTitle" class="font-bold text-sm truncate">Selecciona una canción o clip</p>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-limePulse/15 text-limePulse border border-limePulse/40 font-semibold shrink-0">STREAM PROTEGIDO</span>
+          </div>
+          <p id="playerArtist" class="text-xs text-zinc-400 truncate">Sin descarga • Sin URL directa</p>
+        </div>
+      </div>
+
+      <!-- Controles -->
+      <div class="flex items-center gap-2.5">
+        <button onclick="prevTrack()" class="p-2.5 rounded-xl bg-surface2 hover:bg-white/10 text-zinc-200 transition" title="Anterior">⏮</button>
+        <button id="playPauseBtn" onclick="togglePlay()" class="px-5 py-2.5 rounded-xl bg-limePulse text-obsidian font-extrabold text-sm hover:brightness-110 transition flex items-center gap-2">
+          <span id="playIcon">▶</span>
+          <span id="playLabel">Reproducir</span>
+        </button>
+        <button onclick="nextTrack()" class="p-2.5 rounded-xl bg-surface2 hover:bg-white/10 text-zinc-200 transition" title="Siguiente">⏭</button>
+      </div>
+
+      <!-- Acciones rápidas -->
+      <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+        <div class="hidden md:flex items-end gap-0.5 h-5 mr-2" id="eqIndicator">
+          <span class="eq-bar w-1 h-full bg-limePulse rounded-full opacity-40"></span>
+          <span class="eq-bar w-1 h-full bg-grapeBright rounded-full opacity-40"></span>
+          <span class="eq-bar w-1 h-full bg-limePulse rounded-full opacity-40"></span>
+          <span class="eq-bar w-1 h-full bg-grapeBright rounded-full opacity-40"></span>
+        </div>
+        <button id="playerFollowBtn" onclick="toggleFollowCurrent()" class="px-3 py-2 rounded-xl text-xs font-bold bg-surface2 hover:bg-grape/30 border border-white/10 transition">Seguir</button>
+        <button onclick="openPlaylistModal(state.currentTrackId)" class="px-3 py-2 rounded-xl text-xs font-bold bg-surface2 hover:bg-white/10 border border-white/10 transition">+ Playlist</button>
+        <button onclick="toggleLyricsDrawer()" class="px-3 py-2 rounded-xl text-xs font-bold bg-grape/30 hover:bg-grape/50 border border-grape/50 text-purple-100 transition">Letra</button>
+      </div>
+    </div>
+
+    <!-- Drawer de Letra -->
+    <div id="lyricsDrawer" class="hidden border-t border-white/10 bg-obsidian/95">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <div>
+          <p class="text-xs uppercase tracking-wider text-limePulse font-bold mb-1">Letra del tema (solo lectura protegida)</p>
+          <pre id="lyricsText" class="text-sm text-zinc-200 whitespace-pre-wrap font-sans leading-relaxed"></pre>
+        </div>
+        <button onclick="toggleLyricsDrawer()" class="text-xs text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg bg-surface">Cerrar</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'underradar_ve_final_v1';
+
+    const VENEZUELA_STATES = [
+      'Amazonas', 'Anzoátegui', 'Apure', 'Aragua', 'Barinas', 'Bolívar',
+      'Carabobo', 'Cojedes', 'Delta Amacuro', 'Distrito Capital', 'Falcón',
+      'Guárico', 'Lara', 'Mérida', 'Miranda', 'Monagas', 'Nueva Esparta',
+      'Portuguesa', 'Sucre', 'Táchira', 'Trujillo', 'La Guaira', 'Yaracuy', 'Zulia'
+    ];
+
+    const MUSIC_GENRES = [
+      'Pop', 'R&B', 'Alternativo', 'Lo-Fi', 'Trap', 'Rap / Hip-Hop',
+      'Rock', 'Nu Metal', 'Indie', 'Reggaetón Under', 'Electrónica',
+      'Post-Punk', 'Punk', 'Shoegaze', 'Drill', 'Afro / Dancehall',
+      'Balada', 'Acústico / Folk', 'Experimental', 'Jazz / Neo-Soul', 'Salsa / Urbana'
+    ];
+
+    const USERS = [
+      { id: 'fan_valeria', name: 'Valeria R.', handle: '@valeriabcn', role: 'fan', city: 'Anzoátegui', age: 20, avatar: '', banner: '' },
+      { id: 'fan_diego', name: 'Diego M.', handle: '@diegomcbo', role: 'fan', city: 'Zulia', age: 22, avatar: '', banner: '' },
+      { id: 'art_sol', name: 'Sol Nocturna', handle: '@solnocturna.ve', role: 'artist', city: 'Anzoátegui', age: 21, avatar: '', banner: '' },
+      { id: 'art_kairo', name: 'Kairo 0281', handle: '@kairo0281', role: 'artist', city: 'Anzoátegui', age: 23, avatar: '', banner: '' },
+      { id: 'art_nube', name: 'Nube Eléctrica', handle: '@nubeelectrica', role: 'artist', city: 'Distrito Capital', age: 24, avatar: '', banner: '' }
+    ];
+
+    const SEED_STATE = {
+      currentUserId: 'fan_valeria',
+      activeRole: 'fan',
+      activeTab: 'explore',
+      viewingArtistId: null,
+      currentTrackId: 't1',
+      isPlaying: false,
+      modalTrackId: null,
+      follows: {
+        fan_valeria: ['art_sol', 'art_kairo'],
+        fan_diego: ['art_nube'],
+        art_sol: ['art_kairo'],
+        art_kairo: ['art_sol'],
+        art_nube: ['art_sol']
+      },
+      newReleasesArtists: ['art_sol'],
+      playlists: [
+        { id: 'pl1', ownerId: 'fan_valeria', name: 'Radar Anzoátegui / CCS', isPrivate: true, trackIds: ['t1', 't2'] },
+        { id: 'pl2', ownerId: 'art_sol', name: 'Referencias para el EP', isPrivate: true, trackIds: ['t3'] }
+      ],
+      tracks: [
+        {
+          id: 't1',
+          type: 'song',
+          artistId: 'art_sol',
+          artistName: 'Sol Nocturna',
+          handle: '@solnocturna.ve',
+          city: 'Anzoátegui',
+          genre: 'R&B',
+          title: 'Neon en Boyacá (Demo)',
+          status: 'En prueba',
+          youtubeUrl: '',
+          coverLabel: 'NEON',
+          coverGradient: 'from-grape via-fuchsia-900 to-obsidian',
+          uniqueListeners: 640,
+          bpm: 96,
+          baseFreq: 220,
+          description: 'Grabado de madrugada con micrófono barato. ¿Tiene gancho para abrir en YouTube?',
+          lyrics: 'Luces en la avenida,\nno me apagues el beat,\nsi este coro te pega,\ndilo antes del clip.',
+          votes: { yes: 84, no: 11, userVotes: {} },
+          comments: [
+            { id: 'c1', userId: 'fan_diego', userName: 'Diego M.', text: 'El bajo en el segundo verso está criminal.', reported: false }
+          ]
+        },
+        {
+          id: 't2',
+          type: 'short_video',
+          artistId: 'art_kairo',
+          artistName: 'Kairo 0281',
+          handle: '@kairo0281',
+          city: 'Anzoátegui',
+          genre: 'Trap',
+          title: 'Clip Malecón — 18s Cut',
+          status: 'Lista para YouTube',
+          youtubeUrl: '',
+          coverLabel: '0281',
+          coverGradient: 'from-lime-700/70 via-grape to-obsidian',
+          uniqueListeners: 2680,
+          bpm: 132,
+          baseFreq: 164.8,
+          description: 'Adelanto visual del hook antes de subir el visualizer completo.',
+          lyrics: '[Visualizer corto — sin letra completa todavía]',
+          votes: { yes: 210, no: 19, userVotes: {} },
+          comments: []
+        },
+        {
+          id: 't3',
+          type: 'song',
+          artistId: 'art_nube',
+          artistName: 'Nube Eléctrica',
+          handle: '@nubeelectrica',
+          city: 'Distrito Capital',
+          genre: 'Indie',
+          title: 'Ávila en Cassette',
+          status: 'Lanzada en YouTube',
+          youtubeUrl: 'https://youtube.com',
+          coverLabel: 'ÁVILA',
+          coverGradient: 'from-purple-800 via-zinc-900 to-obsidian',
+          uniqueListeners: 310,
+          bpm: 114,
+          baseFreq: 293.6,
+          description: 'Ya pasó la prueba interna y salió el corte oficial.',
+          lyrics: 'Sube la neblina,\nbaja el volumen,\nquedó en el radar.',
+          votes: { yes: 49, no: 8, userVotes: {} },
+          comments: []
+        }
+      ]
+    };
+
+    let state = loadState();
+    let audioCtx = null;
+    let sequencerTimer = null;
+    let stepIndex = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(SEED_STATE);
+        return { ...structuredClone(SEED_STATE), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(SEED_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('No se pudo guardar estado local:', e);
+      }
+    }
+
+    function resetDemoState() {
+      stopAudio();
+      state = structuredClone(SEED_STATE);
+      saveState();
+      showToast('Simulador reiniciado con datos de prueba.');
+      render();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    // Estrellas automáticas por oyentes únicos
+    function getStarBadge(listeners) {
+      if (listeners >= 2500) {
+        return { label: '★ Estrella Morada', cls: 'bg-purple-500/20 text-purple-200 border-purple-400/50 purple-glow' };
+      }
+      if (listeners >= 500) {
+        return { label: '★ Estrella Verde', cls: 'bg-limePulse/20 text-limePulse border-limePulse/50 lime-glow' };
+      }
+      return { label: 'Sin estrella aún', cls: 'bg-white/5 text-zinc-400 border-white/10' };
+    }
+
+    // Web Audio API Beat Sintetizado (sin archivos ni enlaces descargables)
+    function startAudioForTrack(track) {
+      stopAudio();
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const stepMs = Math.max(180, Math.round((60 / (track.bpm || 100)) * 500));
+        const scale = [1, 1.2, 1.33, 1.5, 1.8];
+
+        sequencerTimer = setInterval(() => {
+          if (!state.isPlaying || !audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const ratio = scale[stepIndex % scale.length];
+          osc.type = track.type === 'short_video' ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime((track.baseFreq || 220) * ratio, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.055, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + stepMs / 1000 - 0.02);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + stepMs / 1000);
+          stepIndex++;
+        }, stepMs);
+      } catch {
+        // Fallback silencioso si el navegador bloquea AudioContext
+      }
+    }
+
+    function stopAudio() {
+      clearInterval(sequencerTimer);
+      sequencerTimer = null;
+    }
+
+    function playTrack(trackId) {
+      const track = state.tracks.find(t => t.id === trackId);
+      if (!track) return;
+      const isSame = state.currentTrackId === trackId;
+      state.currentTrackId = trackId;
+      state.isPlaying = isSame ? !state.isPlaying : true;
+
+      if (state.isPlaying) {
+        track.uniqueListeners += 1;
+        startAudioForTrack(track);
+      } else {
+        stopAudio();
+      }
+      saveState();
+      render();
+    }
+
+    function togglePlay() {
+      if (!state.currentTrackId && state.tracks.length) {
+        playTrack(state.tracks[0].id);
+        return;
+      }
+      playTrack(state.currentTrackId);
+    }
+
+    function prevTrack() {
+      const idx = state.tracks.findIndex(t => t.id === state.currentTrackId);
+      const prev = state.tracks[(idx - 1 + state.tracks.length) % state.tracks.length];
+      state.isPlaying = false;
+      playTrack(prev.id);
+    }
+
+    function nextTrack() {
+      const idx = state.tracks.findIndex(t => t.id === state.currentTrackId);
+      const next = state.tracks[(idx + 1) % state.tracks.length];
+      state.isPlaying = false;
+      playTrack(next.id);
+    }
+
+    function switchRole(role) {
+      if (role === 'artist' && state.activeRole === 'fan') {
+        openUpgradeModal();
+        return;
+      }
+      state.activeRole = role;
+      if (role === 'fan') {
+        const fanUser = USERS.find(u => u.role === 'fan');
+        if (USERS.find(u => u.id === state.currentUserId)?.role !== 'fan') {
+          state.currentUserId = fanUser.id;
+        }
+        if (state.activeTab === 'studio') {
+          state.activeTab = 'explore';
+        }
+      }
+      saveState();
+      showToast(`Cambiaste a Modo ${role === 'artist' ? 'Artista' : 'Fan'}.`);
+      render();
+    }
+
+    function openUpgradeModal() {
+      const citySel = document.getElementById('appArtistCity');
+      if (citySel && citySel.options.length === 0) {
+        citySel.innerHTML = VENEZUELA_STATES.map(s => `<option value="${s}">${s}</option>`).join('');
+      }
+      const genreSel = document.getElementById('appArtistGenre');
+      if (genreSel && genreSel.options.length === 0) {
+        genreSel.innerHTML = MUSIC_GENRES.map(g => `<option value="${g}">${g}</option>`).join('');
+      }
+      const current = USERS.find(u => u.id === state.currentUserId);
+      if (current) {
+        const nameInput = document.getElementById('appArtistName');
+        if (nameInput && !nameInput.value) nameInput.value = current.name;
+        if (citySel) citySel.value = current.city;
+      }
+      document.getElementById('upgradeArtistModal').classList.remove('hidden');
+    }
+
+    function closeUpgradeModal() {
+      document.getElementById('upgradeArtistModal').classList.add('hidden');
+    }
+
+    function submitArtistApplication(e) {
+      e.preventDefault();
+      const artistName = document.getElementById('appArtistName').value.trim();
+      const artistAge = parseInt(document.getElementById('appArtistAge').value, 10);
+      const city = document.getElementById('appArtistCity').value;
+      const hasDemo = document.querySelector('input[name="hasDemo"]:checked')?.value;
+      const pitch = document.getElementById('appArtistPitch').value.trim();
+      const acceptRules = document.getElementById('appAcceptRules').checked;
+      const acceptOriginal = document.getElementById('appAcceptOriginal').checked;
+      const avatarFile = document.getElementById('appAvatarFile')?.files?.[0];
+      const bannerFile = document.getElementById('appBannerFile')?.files?.[0];
+
+      if (hasDemo !== 'yes') {
+        showToast('Quédate en Modo Fan por ahora. Cuando tengas un demo propio listo, vuelve a aplicar.');
+        return;
+      }
+      if (!artistName || !artistAge || artistAge < 13 || pitch.length < 12 || !acceptRules || !acceptOriginal) {
+        showToast('Completa todas las preguntas obligatorias (incluyendo edad válida 13+) y acepta las reglas.');
+        return;
+      }
+
+      const readDataUrl = (file) => new Promise((resolve) => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
+
+      Promise.all([readDataUrl(avatarFile), readDataUrl(bannerFile)]).then(([avatarUrl, bannerUrl]) => {
+        state.activeRole = 'artist';
+        const current = USERS.find(u => u.id === state.currentUserId);
+        if (current) {
+          current.role = 'artist';
+          current.name = artistName;
+          current.age = artistAge;
+          current.city = city;
+          if (avatarUrl) current.avatar = avatarUrl;
+          if (bannerUrl) current.banner = bannerUrl;
+        }
+        e.target.reset();
+        closeUpgradeModal();
+        saveState();
+        showToast(`¡Aprobado! Bienvenido al Modo Artista, ${artistName}.`);
+        render();
+      });
+    }
+
+    function openArtistProfile(artistId) {
+      if (!artistId) return;
+      state.viewingArtistId = artistId;
+      state.activeTab = 'artist_profile';
+      render();
+    }
+
+    function getAvatarInner(user, sizeClass = 'text-xs') {
+      if (user && user.avatar) {
+        return `<img src="${user.avatar}" alt="${escapeHtml(user.name)}" class="w-full h-full object-cover" />`;
+      }
+      const initials = (user?.name || 'AR').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      return `<span class="font-extrabold ${sizeClass} text-limePulse">${initials}</span>`;
+    }
+
+    function switchAccount(userId) {
+      state.currentUserId = userId;
+      const u = USERS.find(x => x.id === userId);
+      if (u) {
+        state.activeRole = u.role;
+        if (u.role === 'fan' && state.activeTab === 'studio') {
+          state.activeTab = 'explore';
+        }
+      }
+      saveState();
+      render();
+    }
+
+    function setTab(tab) {
+      if (tab === 'studio' && state.activeRole !== 'artist') {
+        showToast('La subida es exclusiva de Modo Artista. Cambia de modo primero.');
+        return;
+      }
+      state.activeTab = tab;
+      render();
+    }
+
+    function toggleFollow(artistId) {
+      const uid = state.currentUserId;
+      const list = state.follows[uid] || [];
+      const exists = list.includes(artistId);
+      state.follows[uid] = exists ? list.filter(id => id !== artistId) : [...list, artistId];
+      saveState();
+      showToast(exists ? 'Dejaste de seguir al artista.' : 'Ahora sigues a este artista.');
+      render();
+    }
+
+    function toggleFollowCurrent() {
+      const t = state.tracks.find(x => x.id === state.currentTrackId);
+      if (t) toggleFollow(t.artistId);
+    }
+
+    function voteTrack(trackId, choice) {
+      const t = state.tracks.find(x => x.id === trackId);
+      if (!t) return;
+      const prev = t.votes.userVotes[state.currentUserId];
+      if (prev === choice) return;
+
+      if (prev === 'yes') t.votes.yes--;
+      if (prev === 'no') t.votes.no--;
+
+      t.votes.userVotes[state.currentUserId] = choice;
+      if (choice === 'yes') t.votes.yes++;
+      if (choice === 'no') t.votes.no++;
+
+      saveState();
+      showToast(choice === 'yes' ? 'Votaste: ¡Súbela a YouTube!' : 'Votaste: Le falta pulir.');
+      render();
+    }
+
+    function addComment(trackId) {
+      const input = document.getElementById('commentInput');
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+
+      const t = state.tracks.find(x => x.id === trackId);
+      if (!t) return;
+
+      const userComments = t.comments.filter(c => c.userId === state.currentUserId);
+      if (userComments.length >= 3) {
+        showToast('Límite alcanzado: máximo 3 comentarios por usuario en esta publicación.');
+        return;
+      }
+
+      const u = USERS.find(x => x.id === state.currentUserId);
+      t.comments.push({
+        id: 'c_' + Date.now(),
+        userId: state.currentUserId,
+        userName: u ? u.name : 'Usuario',
+        text,
+        reported: false
+      });
+      input.value = '';
+      saveState();
+      showToast('Comentario publicado.');
+      render();
+    }
+
+    function reportComment(trackId, commentId) {
+      const t = state.tracks.find(x => x.id === trackId);
+      if (!t) return;
+      const c = t.comments.find(x => x.id === commentId);
+      if (!c) return;
+      c.reported = true;
+      saveState();
+      showToast('Comentario reportado para revisión.');
+      render();
+    }
+
+    function boostListeners(trackId, amount = 100) {
+      const t = state.tracks.find(x => x.id === trackId);
+      if (!t) return;
+      const before = getStarBadge(t.uniqueListeners).label;
+      t.uniqueListeners += amount;
+      const after = getStarBadge(t.uniqueListeners).label;
+      saveState();
+      if (before !== after) {
+        showToast(`¡Desbloqueaste ${after}!`);
+      } else {
+        showToast(`+${amount} oyentes únicos simulados.`);
+      }
+      render();
+    }
+
+    // Modal de Playlists Privadas
+    function openPlaylistModal(trackId) {
+      if (!trackId) return;
+      state.modalTrackId = trackId;
+      const track = state.tracks.find(t => t.id === trackId);
+      document.getElementById('playlistModalTrack').textContent = track ? `${track.title} — ${track.artistName}` : '';
+      const myPlaylists = state.playlists.filter(p => p.ownerId === state.currentUserId);
+      const listEl = document.getElementById('playlistModalList');
+
+      if (!myPlaylists.length) {
+        listEl.innerHTML = '<p class="text-xs text-zinc-400">Aún no tienes playlists privadas. Crea una abajo.</p>';
+      } else {
+        listEl.innerHTML = myPlaylists.map(pl => {
+          const has = pl.trackIds.includes(trackId);
+          return `
+            <button onclick="toggleTrackInPlaylist('${pl.id}', '${trackId}')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-obsidian hover:bg-white/10 border border-white/10 text-sm transition">
+              <span class="font-medium">${escapeHtml(pl.name)} <span class="text-[11px] text-zinc-500">(Privada)</span></span>
+              <span class="text-xs font-bold ${has ? 'text-limePulse' : 'text-zinc-400'}">${has ? '✓ Agregada' : '+ Agregar'}</span>
+            </button>
+          `;
+        }).join('');
+      }
+      document.getElementById('playlistModal').classList.remove('hidden');
+    }
+
+    function closePlaylistModal() {
+      document.getElementById('playlistModal').classList.add('hidden');
+      state.modalTrackId = null;
+    }
+
+    function toggleTrackInPlaylist(playlistId, trackId) {
+      const pl = state.playlists.find(p => p.id === playlistId);
+      if (!pl) return;
+      if (pl.trackIds.includes(trackId)) {
+        pl.trackIds = pl.trackIds.filter(id => id !== trackId);
+      } else {
+        pl.trackIds.push(trackId);
+      }
+      saveState();
+      openPlaylistModal(trackId);
+      render();
+    }
+
+    function createPlaylistFromModal() {
+      const input = document.getElementById('newPlaylistQuickName');
+      const name = input.value.trim();
+      if (!name) return;
+      const pl = {
+        id: 'pl_' + Date.now(),
+        ownerId: state.currentUserId,
+        name,
+        isPrivate: true,
+        trackIds: state.modalTrackId ? [state.modalTrackId] : []
+      };
+      state.playlists.push(pl);
+      input.value = '';
+      saveState();
+      showToast(`Playlist privada "${name}" creada.`);
+      openPlaylistModal(state.modalTrackId);
+      render();
+    }
+
+    function toggleLyricsDrawer() {
+      const drawer = document.getElementById('lyricsDrawer');
+      const track = state.tracks.find(t => t.id === state.currentTrackId);
+      document.getElementById('lyricsText').textContent = track ? track.lyrics : 'Sin letra disponible.';
+      drawer.classList.toggle('hidden');
+    }
+
+    // Subida estricta de artista (solo canción+portada o video corto)
+    function submitArtistUpload(e) {
+      e.preventDefault();
+      const format = document.getElementById('uploadFormat').value;
+      const title = document.getElementById('uploadTitle').value.trim();
+      const city = document.getElementById('uploadCity').value;
+      const genre = document.getElementById('uploadGenre').value;
+      const status = document.getElementById('uploadStatus').value;
+      const youtubeUrl = document.getElementById('uploadYtUrl').value.trim();
+      const description = document.getElementById('uploadDesc').value.trim();
+      const lyrics = document.getElementById('uploadLyrics').value.trim();
+      const hasMediaFile = document.getElementById('uploadMediaInput').files.length > 0;
+      const hasCoverFile = document.getElementById('uploadCoverInput').files.length > 0;
+
+      if (!title) {
+        showToast('Escribe el título de la publicación.');
+        return;
+      }
+      if (format === 'song' && (!hasMediaFile || !hasCoverFile)) {
+        showToast('Regla estricta: para Canción debes adjuntar audio y portada obligatoria.');
+        return;
+      }
+      if (format === 'short_video' && !hasMediaFile) {
+        showToast('Regla estricta: para Video corto debes adjuntar el clip y su miniatura/frame.');
+        return;
+      }
+
+      const actor = USERS.find(u => u.id === state.currentUserId) || USERS[2];
+      const newTrack = {
+        id: 't_' + Date.now(),
+        type: format,
+        artistId: actor.id,
+        artistName: actor.name,
+        handle: actor.handle,
+        city,
+        genre,
+        title,
+        status,
+        youtubeUrl: status === 'Lanzada en YouTube' ? youtubeUrl : '',
+        coverLabel: title.slice(0, 5).toUpperCase(),
+        coverGradient: format === 'song' ? 'from-grape via-purple-900 to-obsidian' : 'from-lime-700/70 via-grape to-obsidian',
+        uniqueListeners: 1,
+        bpm: format === 'song' ? 105 : 128,
+        baseFreq: 196 + (state.tracks.length * 18),
+        description: description || 'Publicación en fase de prueba.',
+        lyrics: lyrics || '[Sin letra cargada]',
+        votes: { yes: 0, no: 0, userVotes: {} },
+        comments: []
+      };
+
+      state.tracks.unshift(newTrack);
+      state.currentTrackId = newTrack.id;
+      if (!state.newReleasesArtists.includes(actor.id)) {
+        state.newReleasesArtists.push(actor.id);
+      }
+      saveState();
+      e.target.reset();
+      showToast('¡Publicado en UnderRadar VE! Ya puedes testearlo.');
+      state.activeTab = 'explore';
+      render();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function render() {
+      // Poblar filtros de estados de Venezuela y géneros
+      const citySel = document.getElementById('cityFilter');
+      if (citySel && citySel.options.length <= 1) {
+        VENEZUELA_STATES.forEach(st => {
+          const opt = document.createElement('option');
+          opt.value = st;
+          opt.textContent = st;
+          citySel.appendChild(opt);
+        });
+      }
+      const genreSel = document.getElementById('genreFilter');
+      if (genreSel && genreSel.options.length <= 1) {
+        MUSIC_GENRES.forEach(g => {
+          const opt = document.createElement('option');
+          opt.value = g;
+          opt.textContent = g;
+          genreSel.appendChild(opt);
+        });
+      }
+
+      // Botones de rol
+      const fanBtn = document.getElementById('btnRoleFan');
+      const artBtn = document.getElementById('btnRoleArtist');
+      fanBtn.className = `px-3.5 py-2 rounded-lg text-xs font-bold transition ${state.activeRole === 'fan' ? 'bg-grape text-white' : 'text-zinc-400 hover:text-white'}`;
+      artBtn.className = `px-3.5 py-2 rounded-lg text-xs font-bold transition ${state.activeRole === 'artist' ? 'bg-limePulse text-obsidian' : 'text-zinc-400 hover:text-white'}`;
+
+      // Control estricto de visibilidad por rol
+      const isArtist = state.activeRole === 'artist';
+      if (!isArtist && state.activeTab === 'studio') {
+        state.activeTab = 'explore';
+      }
+      document.getElementById('tabStudio').classList.toggle('hidden', !isArtist);
+      document.getElementById('btnUpgradeToArtist').classList.toggle('hidden', isArtist);
+
+      // Tabs
+      const tabs = { explore: 'tabExplore', following: 'tabFollowing', playlists: 'tabPlaylists', studio: 'tabStudio' };
+      Object.entries(tabs).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        const hiddenClass = (key === 'studio' && !isArtist) ? 'hidden' : '';
+        el.className = `tab-btn relative px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 ${hiddenClass} ${state.activeTab === key ? 'bg-surface2 text-limePulse border border-limePulse/50' : 'bg-surface text-zinc-400 hover:text-white border border-white/10'}`;
+      });
+
+      // Indicador verde lima en Siguiendo
+      const followed = state.follows[state.currentUserId] || [];
+      const hasNew = followed.some(id => state.newReleasesArtists.includes(id));
+      document.getElementById('followingDot').classList.toggle('hidden', !hasNew);
+
+      // Filtros
+      document.getElementById('exploreFilters').classList.toggle('hidden', state.activeTab !== 'explore');
+
+      const container = document.getElementById('viewContainer');
+      if (state.activeTab === 'explore') {
+        renderFeed(container, state.tracks);
+      } else if (state.activeTab === 'following') {
+        const list = state.tracks.filter(t => followed.includes(t.artistId));
+        renderFeed(container, list, 'Aún no sigues a artistas con publicaciones en este filtro.');
+      } else if (state.activeTab === 'playlists') {
+        renderPlaylistsView(container);
+      } else if (state.activeTab === 'artist_profile') {
+        renderArtistProfileView(container);
+      } else {
+        renderStudioView(container);
+      }
+
+      renderInspector();
+      renderPlayerBar();
+    }
+
+    function renderArtistProfileView(container) {
+      const artistId = state.viewingArtistId || state.tracks[0]?.artistId;
+      const artistUser = USERS.find(u => u.id === artistId) || { id: artistId, name: 'Artista', handle: '@artista', city: 'Venezuela', age: null, avatar: '', banner: '' };
+      const artistTracks = state.tracks.filter(t => t.artistId === artistId);
+      const totalListeners = artistTracks.reduce((acc, t) => acc + t.uniqueListeners, 0);
+      const badge = getStarBadge(totalListeners);
+      const followed = state.follows[state.currentUserId] || [];
+      const isFollowed = followed.includes(artistId);
+
+      const bannerStyle = artistUser.banner
+        ? `style="background-image:url('${artistUser.banner}'); background-size:cover; background-position:center;"`
+        : '';
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="bg-surface rounded-2xl overflow-hidden border border-white/10">
+            <div ${bannerStyle} class="relative h-40 sm:h-48 bg-gradient-to-r from-grape via-purple-900 to-obsidian">
+              <button onclick="setTab('explore')" class="absolute top-3 left-3 px-3 py-1.5 rounded-xl bg-black/65 hover:bg-black/85 text-white text-xs font-bold border border-white/15 transition">
+                ← Volver al radar
+              </button>
+            </div>
+            <div class="px-5 pb-5">
+              <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-10 relative z-10">
+                <div class="flex items-end gap-4">
+                  <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-surface2 border-4 border-surface overflow-hidden flex items-center justify-center shadow-xl shrink-0">
+                    ${getAvatarInner(artistUser, 'text-xl')}
+                  </div>
+                  <div class="pb-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h2 class="text-xl sm:text-2xl font-extrabold">${escapeHtml(artistUser.name)}</h2>
+                      <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${badge.cls}">${badge.label}</span>
+                    </div>
+                    <p class="text-xs text-zinc-400">
+                      ${escapeHtml(artistUser.handle)} • ${escapeHtml(artistUser.city)}${artistUser.age ? ` • ${artistUser.age} años` : ''}
+                    </p>
+                  </div>
+                </div>
+                <button onclick="toggleFollow('${artistId}')" class="px-4 py-2 rounded-xl text-xs font-extrabold border transition ${isFollowed ? 'bg-limePulse/15 text-limePulse border-limePulse/50' : 'bg-limePulse text-obsidian border-limePulse hover:brightness-110'}">
+                  ${isFollowed ? '✓ Siguiendo' : '+ Seguir artista'}
+                </button>
+              </div>
+              <div class="flex flex-wrap gap-3 mt-4 text-xs">
+                <span class="px-3 py-1.5 rounded-xl bg-obsidian border border-white/10 text-zinc-300"><strong class="text-white">${artistTracks.length}</strong> publicaciones</span>
+                <span class="px-3 py-1.5 rounded-xl bg-obsidian border border-white/10 text-limePulse font-semibold">${totalListeners.toLocaleString()} oyentes totales</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="artistTracksList" class="space-y-4"></div>
+        </div>
+      `;
+
+      const listEl = document.getElementById('artistTracksList');
+      renderFeed(listEl, artistTracks, 'Este artista aún no ha subido canciones o videos cortos.');
+    }
+
+    function renderFeed(container, rawTracks, emptyMsg = 'No hay publicaciones con esos filtros.') {
+      const city = document.getElementById('cityFilter')?.value || 'ALL';
+      const genre = document.getElementById('genreFilter')?.value || 'ALL';
+      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+
+      const tracks = state.activeTab === 'explore'
+        ? rawTracks.filter(t =>
+            (city === 'ALL' || t.city === city) &&
+            (genre === 'ALL' || t.genre === genre) &&
+            (!q || t.title.toLowerCase().includes(q) || t.artistName.toLowerCase().includes(q) || t.description.toLowerCase().includes(q))
+          )
+        : rawTracks;
+
+      // Bloque de búsqueda de personas (Artistas y Fans) con su etiqueta
+      let peopleHtml = '';
+      if (state.activeTab === 'explore' && q) {
+        const matchedUsers = USERS.filter(u =>
+          (city === 'ALL' || u.city === city) &&
+          (u.name.toLowerCase().includes(q) || u.handle.toLowerCase().includes(q))
+        );
+        if (matchedUsers.length) {
+          peopleHtml = `
+            <div class="bg-surface rounded-2xl p-4 border border-white/10 space-y-3">
+              <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">Personas encontradas</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${matchedUsers.map(u => {
+                  const isArt = u.role === 'artist';
+                  const tagCls = isArt
+                    ? 'bg-limePulse/15 text-limePulse border-limePulse/50'
+                    : 'bg-grape/25 text-purple-200 border-grape/40';
+                  return `
+                    <button onclick="${isArt ? `openArtistProfile('${u.id}')` : `showToast('${escapeHtml(u.name)} tiene cuenta en Modo Fan.')`}" class="flex items-center gap-3 p-2.5 rounded-xl bg-obsidian hover:bg-white/5 border border-white/10 text-left transition">
+                      <div class="w-10 h-10 rounded-full bg-surface2 border-2 ${isArt ? 'border-limePulse/60' : 'border-grape/60'} overflow-hidden flex items-center justify-center shrink-0">
+                        ${getAvatarInner(u, 'text-xs')}
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                          <span class="font-bold text-sm truncate">${escapeHtml(u.name)}</span>
+                          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${tagCls}">${isArt ? 'Artista' : 'Fan'}</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-400 truncate">${escapeHtml(u.handle)} • ${escapeHtml(u.city)}</p>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      if (!tracks.length && !peopleHtml) {
+        container.innerHTML = `<div class="bg-surface rounded-2xl p-8 text-center border border-white/10 text-zinc-400 text-sm">${emptyMsg}</div>`;
+        return;
+      }
+
+      const followed = state.follows[state.currentUserId] || [];
+
+      container.innerHTML = peopleHtml + tracks.map(t => {
+        const badge = getStarBadge(t.uniqueListeners);
+        const isCurrent = t.id === state.currentTrackId;
+        const isFollowed = followed.includes(t.artistId);
+        const artistUser = USERS.find(u => u.id === t.artistId) || { name: t.artistName, avatar: '' };
+        const totalVotes = t.votes.yes + t.votes.no;
+        const approval = totalVotes ? Math.round((t.votes.yes / totalVotes) * 100) : 0;
+
+        return `
+          <article class="bg-surface rounded-2xl p-4 sm:p-5 border ${isCurrent ? 'border-limePulse/70' : 'border-white/10'} transition space-y-4">
+            <div class="flex flex-col sm:flex-row gap-4">
+              <button onclick="playTrack('${t.id}')" class="relative w-full sm:w-32 h-32 rounded-2xl bg-gradient-to-br ${t.coverGradient} border border-white/15 flex flex-col items-center justify-center shrink-0 group overflow-hidden">
+                <span class="text-xl font-black tracking-widest text-white/90">${escapeHtml(t.coverLabel)}</span>
+                <span class="mt-2 px-3 py-1 rounded-full bg-black/65 text-limePulse text-xs font-bold group-hover:scale-105 transition">
+                  ${isCurrent && state.isPlaying ? '⏸ Pausa' : '▶ Escuchar'}
+                </span>
+                <span class="absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded-md bg-black/70 text-zinc-200">
+                  ${t.type === 'song' ? 'CANCIÓN' : 'VIDEO CORTO'}
+                </span>
+              </button>
+
+              <div class="flex-1 min-w-0 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="openArtistProfile('${t.artistId}')" title="Ver perfil de ${escapeHtml(t.artistName)}" class="w-10 h-10 rounded-full bg-surface2 border-2 border-limePulse/60 hover:border-limePulse overflow-hidden flex items-center justify-center shrink-0 transition hover:scale-105">
+                      ${getAvatarInner(artistUser, 'text-xs')}
+                    </button>
+                    <div class="min-w-0">
+                      <h3 class="font-extrabold text-lg leading-tight truncate">${escapeHtml(t.title)}</h3>
+                      <p class="text-xs text-zinc-400 truncate">
+                        <button onclick="openArtistProfile('${t.artistId}')" class="hover:text-limePulse font-semibold transition">${escapeHtml(t.artistName)}</button>
+                        <span class="text-zinc-500"> ${escapeHtml(t.handle)}</span> • ${escapeHtml(t.city)} • ${escapeHtml(t.genre)}
+                      </p>
+                    </div>
+                  </div>
+                  <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border ${badge.cls}">${badge.label}</span>
+                </div>
+
+                <p class="text-sm text-zinc-300">${escapeHtml(t.description)}</p>
+
+                <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                  <span class="px-2.5 py-1 rounded-lg bg-obsidian border border-white/10 text-zinc-300">Estado: <strong class="text-white">${escapeHtml(t.status)}</strong></span>
+                  <span class="px-2.5 py-1 rounded-lg bg-obsidian border border-white/10 text-limePulse font-semibold">${t.uniqueListeners.toLocaleString()} oyentes únicos</span>
+                  <span class="px-2.5 py-1 rounded-lg bg-obsidian border border-white/10 text-purple-200">Aprobación YT: <strong>${approval}%</strong></span>
+                  ${t.status === 'Lanzada en YouTube' && t.youtubeUrl ? `<a href="${escapeHtml(t.youtubeUrl)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-red-500/20 text-red-200 border border-red-400/40 font-semibold">Ver en YouTube ↗</a>` : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10">
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="toggleFollow('${t.artistId}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${isFollowed ? 'bg-limePulse/15 text-limePulse border-limePulse/50' : 'bg-surface2 text-zinc-200 border-white/10 hover:border-grape'}">
+                  ${isFollowed ? '✓ Siguiendo' : '+ Seguir'}
+                </button>
+                <button onclick="openPlaylistModal('${t.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-surface2 hover:bg-white/10 border border-white/10 transition">
+                  + Playlist privada
+                </button>
+                <button onclick="state.currentTrackId='${t.id}'; render();" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-grape/25 hover:bg-grape/40 border border-grape/40 text-purple-100 transition">
+                  Votar y comentar (${t.comments.length})
+                </button>
+              </div>
+              ${state.activeRole === 'artist' ? `
+                <button onclick="boostListeners('${t.id}', 250)" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-limePulse text-obsidian hover:brightness-110 transition">
+                  +250 oyentes (simular)
+                </button>
+              ` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderPlaylistsView(container) {
+      const mine = state.playlists.filter(p => p.ownerId === state.currentUserId);
+      container.innerHTML = `
+        <div class="bg-surface rounded-2xl p-5 border border-white/10 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-extrabold text-lg">Mis Playlists Privadas</h2>
+              <p class="text-xs text-zinc-400">Disponible en Modo Fan y Modo Artista. Mezcla canciones de cualquier artista.</p>
+            </div>
+            <div class="flex gap-2">
+              <input id="newPlPageInput" type="text" placeholder="Nombre de playlist..." class="bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-limePulse" />
+              <button onclick="createPlaylistFromPage()" class="px-4 py-2 rounded-xl bg-limePulse text-obsidian font-bold text-sm">Crear</button>
+            </div>
+          </div>
+
+          ${!mine.length ? '<p class="text-sm text-zinc-400">Aún no has creado playlists privadas.</p>' : mine.map(pl => `
+            <div class="bg-obsidian rounded-2xl p-4 border border-white/10 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold">${escapeHtml(pl.name)}</h3>
+                <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-grape/25 text-purple-200 border border-grape/40">Privada</span>
+              </div>
+              ${!pl.trackIds.length ? '<p class="text-xs text-zinc-500">Vacía — usa "+ Playlist privada" en cualquier tema.</p>' : `
+                <ul class="space-y-1.5">
+                  ${pl.trackIds.map(tid => {
+                    const tr = state.tracks.find(x => x.id === tid);
+                    if (!tr) return '';
+                    return `
+                      <li class="flex items-center justify-between text-sm bg-surface px-3 py-2 rounded-xl">
+                        <button onclick="playTrack('${tr.id}')" class="text-left hover:text-limePulse transition font-medium">
+                          ▶ ${escapeHtml(tr.title)} <span class="text-xs text-zinc-400">— ${escapeHtml(tr.artistName)}</span>
+                        </button>
+                        <button onclick="toggleTrackInPlaylist('${pl.id}', '${tr.id}')" class="text-xs text-zinc-400 hover:text-red-300">Quitar</button>
+                      </li>
+                    `;
+                  }).join('')}
+                </ul>
+              `}
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function createPlaylistFromPage() {
+      const el = document.getElementById('newPlPageInput');
+      const name = el.value.trim();
+      if (!name) return;
+      state.playlists.push({ id: 'pl_' + Date.now(), ownerId: state.currentUserId, name, isPrivate: true, trackIds: [] });
+      el.value = '';
+      saveState();
+      showToast('Playlist privada creada.');
+      render();
+    }
+
+    function renderStudioView(container) {
+      if (state.activeRole !== 'artist') {
+        container.innerHTML = `<div class="bg-surface rounded-2xl p-8 text-center border border-white/10 text-zinc-400 text-sm">Esta sección es exclusiva de <strong class="text-limePulse">Modo Artista</strong>.</div>`;
+        return;
+      }
+
+      const stateOptions = VENEZUELA_STATES.map(s => `<option value="${s}">${s}</option>`).join('');
+      const genreOptions = MUSIC_GENRES.map(g => `<option value="${g}">${g}</option>`).join('');
+
+      container.innerHTML = `
+        <form onsubmit="submitArtistUpload(event)" class="bg-surface rounded-2xl p-5 border border-white/10 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <div>
+              <h2 class="font-extrabold text-lg">Estudio de Subida — Solo 2 Formatos Permitidos</h2>
+              <p class="text-xs text-zinc-400">Bloqueado: fotos sueltas o textos solos. El texto solo va en descripción o letra.</p>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-limePulse/15 text-limePulse border border-limePulse/40">REGLA ESTRICTA</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Formato obligatorio</label>
+              <select id="uploadFormat" onchange="toggleUploadFields()" class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2.5 text-sm">
+                <option value="song">Canción + Portada obligatoria</option>
+                <option value="short_video">Video corto + Miniatura</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Título</label>
+              <input id="uploadTitle" type="text" placeholder="Ej. Medianoche en El Carmen" class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Estado de Venezuela</label>
+              <select id="uploadCity" class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2.5 text-sm">
+                ${stateOptions}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Género</label>
+              <select id="uploadGenre" class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2.5 text-sm">
+                ${genreOptions}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Estado de lanzamiento</label>
+              <select id="uploadStatus" class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2.5 text-sm">
+                <option value="Demo">Demo</option>
+                <option value="En prueba" selected>En prueba</option>
+                <option value="Lista para YouTube">Lista para YouTube</option>
+                <option value="Lanzada en YouTube">Lanzada en YouTube</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Link oficial de YouTube (opcional)</label>
+              <input id="uploadYtUrl" type="url" placeholder="https://youtube.com/..." class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2.5 text-sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-obsidian rounded-xl p-3 border border-white/10">
+              <label id="mediaLabel" class="block text-xs font-semibold text-limePulse mb-1">Archivo de audio (simulado)</label>
+              <input id="uploadMediaInput" type="file" accept="audio/*,video/*" class="text-xs text-zinc-300 w-full" />
+            </div>
+            <div id="coverBox" class="bg-obsidian rounded-xl p-3 border border-white/10">
+              <label class="block text-xs font-semibold text-purple-200 mb-1">Portada obligatoria (imagen)</label>
+              <input id="uploadCoverInput" type="file" accept="image/*" class="text-xs text-zinc-300 w-full" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Descripción (único espacio de texto editorial)</label>
+            <textarea id="uploadDesc" rows="2" placeholder="Contexto del demo o pregunta para tus fans..." class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Letra (opcional)</label>
+            <textarea id="uploadLyrics" rows="3" placeholder="Escribe la letra aquí..." class="w-full bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-sm"></textarea>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-limePulse text-obsidian font-extrabold text-sm hover:brightness-110 transition">
+            Publicar en UnderRadar VE
+          </button>
+        </form>
+      `;
+    }
+
+    function toggleUploadFields() {
+      const fmt = document.getElementById('uploadFormat')?.value;
+      const coverBox = document.getElementById('coverBox');
+      const mediaLabel = document.getElementById('mediaLabel');
+      if (!coverBox || !mediaLabel) return;
+      if (fmt === 'short_video') {
+        mediaLabel.textContent = 'Video corto (incluye frame/miniatura)';
+        coverBox.classList.add('opacity-50');
+      } else {
+        mediaLabel.textContent = 'Archivo de audio (simulado)';
+        coverBox.classList.remove('opacity-50');
+      }
+    }
+
+    function renderInspector() {
+      const panel = document.getElementById('inspectorPanel');
+      const t = state.tracks.find(x => x.id === state.currentTrackId) || state.tracks[0];
+      if (!t) return;
+
+      const userVote = t.votes.userVotes[state.currentUserId];
+      const myCommentsCount = t.comments.filter(c => c.userId === state.currentUserId).length;
+      const remaining = Math.max(0, 3 - myCommentsCount);
+
+      panel.innerHTML = `
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-limePulse font-bold">Validación Pre-YouTube</p>
+            <h3 class="font-extrabold text-base truncate">${escapeHtml(t.title)}</h3>
+          </div>
+          <button onclick="playTrack('${t.id}')" class="px-3 py-1.5 rounded-xl bg-limePulse text-obsidian text-xs font-extrabold">
+            ${t.id === state.currentTrackId && state.isPlaying ? '⏸' : '▶'}
+          </button>
+        </div>
+
+        <!-- Caja de Votación -->
+        <div class="space-y-2">
+          <p class="text-xs font-semibold text-zinc-300">¿La subo a YouTube?</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="voteTrack('${t.id}', 'yes')" class="py-2.5 rounded-xl text-xs font-extrabold border transition ${userVote === 'yes' ? 'bg-limePulse text-obsidian border-limePulse' : 'bg-obsidian text-zinc-200 border-white/10 hover:border-limePulse/60'}">
+              Sí, súbela (${t.votes.yes})
+            </button>
+            <button onclick="voteTrack('${t.id}', 'no')" class="py-2.5 rounded-xl text-xs font-extrabold border transition ${userVote === 'no' ? 'bg-grape text-white border-grape' : 'bg-obsidian text-zinc-200 border-white/10 hover:border-grape/60'}">
+              Le falta (${t.votes.no})
+            </button>
+          </div>
+        </div>
+
+        <!-- Comentarios Libres (Límite 3 por usuario/publicación, sin respuestas rápidas) -->
+        <div class="space-y-2.5 pt-2 border-t border-white/10">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold text-zinc-300">Comentarios libres</p>
+            <span class="text-[11px] font-bold ${remaining === 0 ? 'text-purple-300' : 'text-limePulse'}">${myCommentsCount}/3 usados (${remaining} disp.)</span>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="commentInput" type="text" ${remaining === 0 ? 'disabled' : ''} placeholder="${remaining === 0 ? 'Llegaste al límite de 3 comentarios' : 'Escribe tu opinión sin filtros...'}" class="flex-1 bg-obsidian border border-white/10 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-limePulse disabled:opacity-50" />
+            <button onclick="addComment('${t.id}')" ${remaining === 0 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-grape hover:bg-grapeBright text-white text-xs font-bold disabled:opacity-40 transition">Enviar</button>
+          </div>
+
+          <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
+            ${!t.comments.length ? '<p class="text-xs text-zinc-500">Aún no hay comentarios en este tema.</p>' : t.comments.map(c => `
+              <div class="bg-obsidian rounded-xl p-3 border border-white/10 space-y-1">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-bold text-purple-200">${escapeHtml(c.userName)}</span>
+                  ${c.reported
+                    ? '<span class="text-amber-300 font-semibold">Reportado</span>'
+                    : `<button onclick="reportComment('${t.id}', '${c.id}')" class="text-zinc-500 hover:text-red-300">Reportar</button>`
+                  }
+                </div>
+                <p class="text-xs text-zinc-200">${escapeHtml(c.text)}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPlayerBar() {
+      const t = state.tracks.find(x => x.id === state.currentTrackId) || state.tracks[0];
+      if (!t) return;
+      const artistUser = USERS.find(u => u.id === t.artistId) || { name: t.artistName, avatar: '' };
+      const playerCover = document.getElementById('playerCover');
+      playerCover.innerHTML = getAvatarInner(artistUser, 'text-sm');
+      playerCover.className = 'w-12 h-12 rounded-full bg-surface2 border-2 border-limePulse/70 overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:scale-105 transition';
+      playerCover.title = `Ver perfil de ${t.artistName}`;
+      playerCover.onclick = () => openArtistProfile(t.artistId);
+
+      document.getElementById('playerTitle').textContent = t.title;
+      document.getElementById('playerArtist').textContent = `${t.artistName} • ${t.city} • Streaming protegido`;
+      document.getElementById('playIcon').textContent = state.isPlaying ? '⏸' : '▶';
+      document.getElementById('playLabel').textContent = state.isPlaying ? 'Pausar' : 'Reproducir';
+
+      const followed = state.follows[state.currentUserId] || [];
+      const btn = document.getElementById('playerFollowBtn');
+      btn.textContent = followed.includes(t.artistId) ? '✓ Siguiendo' : 'Seguir';
+
+      document.querySelectorAll('#eqIndicator .eq-bar').forEach(bar => {
+        bar.classList.toggle('opacity-40', !state.isPlaying);
+      });
+    }
+
+    // Inicialización
+    render();
+  </script>
+</body>
+</html>
